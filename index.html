@@ -1254,10 +1254,17 @@
   }
   /* (Fullscreen overrides for .source-tabs removed — toggle no longer exists.) */
 
-  /* Music row — mute button + status text laid out inline at the action bar's
-     base. Centred via the row's own flex so the row visually replaces the
-     previous solitary status line. */
+  /* Music row — status text on top, control cluster (prev / mute / next)
+     underneath. Stacked so the title never shifts when the skip buttons
+     appear or disappear with playlist detection. */
   .ab-music-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .ab-music-controls {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1300,9 +1307,32 @@
   .music-mute-btn .mute-slash { display: none; }
   .music-mute-btn.is-muted .wave { display: none; }
   .music-mute-btn.is-muted .mute-slash { display: inline; }
+
+  /* Previous / next track buttons — same geometry as the mute toggle so
+     the row reads as one cluster. Visibility is driven by [hidden] from
+     JS (only shown when the current source is a playlist/set). */
+  .music-nav-btn {
+    background: rgba(45, 36, 23, 0.06);
+    border: none;
+    padding: 5px 6px;
+    cursor: pointer;
+    color: var(--ink);
+    opacity: 0.85;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    position: relative;
+    transition: opacity 0.15s, background 0.15s, color 0.15s;
+  }
+  .music-nav-btn:hover { opacity: 1; background: rgba(45, 36, 23, 0.12); }
+  .music-nav-btn[hidden] { display: none; }
+
   /* Tooltip — borrow the icon-button tooltip system */
   .music-mute-btn[data-tooltip]:hover::after,
-  .music-mute-btn[data-tooltip]:focus-visible::after {
+  .music-mute-btn[data-tooltip]:focus-visible::after,
+  .music-nav-btn[data-tooltip]:hover::after,
+  .music-nav-btn[data-tooltip]:focus-visible::after {
     content: attr(data-tooltip);
     position: absolute;
     transform: translate(-50%, -130%);
@@ -3022,21 +3052,39 @@
     </div>
 
     <div class="ab-music-row">
-      <button class="music-mute-btn" id="muteBtn" type="button"
-              aria-label="Mute music" data-tooltip="Mute music"
-              aria-pressed="false">
-        <!-- Speaker icon — waves shown when unmuted, slash shown when muted -->
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <!-- speaker body -->
-          <path d="M3 6 L6 6 L9 3 L9 13 L6 10 L3 10 Z" fill="currentColor"/>
-          <!-- sound waves (hidden when .is-muted) -->
-          <path class="wave wave-1" d="M10.5 6.5 Q12 8, 10.5 9.5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <path class="wave wave-2" d="M12 5 Q14.5 8, 12 11" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <!-- mute slash (shown only when .is-muted) -->
-          <line class="mute-slash" x1="10" y1="4" x2="15" y2="12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-        </svg>
-      </button>
       <div class="ab-music-status" id="musicStatus">♪ ready · plays with timer</div>
+      <div class="ab-music-controls">
+        <!-- Previous track — hidden unless the active source is a playlist (SC /sets/ with >1 track, or a YT URL with ?list=…) -->
+        <button class="music-nav-btn" id="skipPrevBtn" type="button"
+                aria-label="Previous track" data-tooltip="Previous track" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 3 L4 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M13 3 L6 8 L13 13 Z" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="music-mute-btn" id="muteBtn" type="button"
+                aria-label="Mute music" data-tooltip="Mute music"
+                aria-pressed="false">
+          <!-- Speaker icon — waves shown when unmuted, slash shown when muted -->
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <!-- speaker body -->
+            <path d="M3 6 L6 6 L9 3 L9 13 L6 10 L3 10 Z" fill="currentColor"/>
+            <!-- sound waves (hidden when .is-muted) -->
+            <path class="wave wave-1" d="M10.5 6.5 Q12 8, 10.5 9.5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+            <path class="wave wave-2" d="M12 5 Q14.5 8, 12 11" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+            <!-- mute slash (shown only when .is-muted) -->
+            <line class="mute-slash" x1="10" y1="4" x2="15" y2="12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <!-- Next track — same visibility rules as Previous -->
+        <button class="music-nav-btn" id="skipNextBtn" type="button"
+                aria-label="Next track" data-tooltip="Next track" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 3 L10 8 L3 13 Z" fill="currentColor"/>
+            <path d="M12 3 L12 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -4030,6 +4078,53 @@
 
   muteBtn.addEventListener('click', () => setMusicMuted(!musicMuted));
 
+  // === Previous / next track controls ===
+  // Only meaningful when the active source is a multi-track container.
+  // YouTube: URL exposes a `list` param (parseYouTubeUrl returns listId) —
+  //   known the moment the URL is pasted, no API round-trip needed.
+  // SoundCloud: the Widget decides at READY time how many tracks there are;
+  //   a /sets/ URL with multiple sounds is the canonical playlist case, but
+  //   user-profile URLs (e.g. soundcloud.com/concernedape) also resolve to
+  //   multi-track queues. We trust scPlaylistAvailable which is set from the
+  //   READY event (see bindScEvents). Defaults to false between loads.
+  const skipPrevBtn = document.getElementById('skipPrevBtn');
+  const skipNextBtn = document.getElementById('skipNextBtn');
+  let scPlaylistAvailable = false;
+
+  function hasPlaylist() {
+    if (!urlInput.value) return false;
+    if (currentSource === 'soundcloud') return scPlaylistAvailable;
+    if (currentSource === 'youtube') {
+      const parsed = parseYouTubeUrl(urlInput.value);
+      return !!(parsed && parsed.listId);
+    }
+    return false;
+  }
+
+  function updateSkipVisibility() {
+    const show = hasPlaylist();
+    skipPrevBtn.hidden = !show;
+    skipNextBtn.hidden = !show;
+  }
+
+  skipPrevBtn.addEventListener('click', () => {
+    try {
+      if (currentSource === 'soundcloud' && scWidget && scWidget.prev) scWidget.prev();
+      else if (currentSource === 'youtube' && ytPlayer && ytPlayer.previousVideo) ytPlayer.previousVideo();
+    } catch (_) {}
+  });
+
+  skipNextBtn.addEventListener('click', () => {
+    try {
+      if (currentSource === 'soundcloud' && scWidget && scWidget.next) scWidget.next();
+      else if (currentSource === 'youtube' && ytPlayer && ytPlayer.nextVideo) ytPlayer.nextVideo();
+    } catch (_) {}
+  });
+
+  // Initial state — covers the hydrated-from-savedSettings case (YouTube
+  // playlist URL survives a reload, so the buttons should appear on first paint).
+  updateSkipVisibility();
+
   // Tag badge — read-only indicator of the auto-detected music source.
   // Replaces the old SoundCloud / YouTube toggle. Shows "—" when the URL
   // input is empty or doesn't match a supported pattern.
@@ -4082,6 +4177,13 @@
     urlInput.value = lastUrlBySource[source];
     // Persist the new source + its current URL
     saveSettings({ source, url: urlInput.value });
+
+    // Reset SC playlist flag — the new source may or may not be a playlist,
+    // we'll know once its READY event fires (for SC) or immediately from the
+    // YouTube listId. Keeping the stale flag around would momentarily leak
+    // skip buttons from the previous source.
+    scPlaylistAvailable = false;
+    updateSkipVisibility();
 
     if (urlInput.value) {
       setStatus('♪ loading...');
@@ -4160,6 +4262,10 @@
       try {
         widget.getSounds((sounds) => {
           const count = Array.isArray(sounds) ? sounds.length : 0;
+          // Reveal the prev/next buttons now that we know there's actually
+          // somewhere to skip to. <=1 track = no-op skip, so stay hidden.
+          scPlaylistAvailable = count > 1;
+          updateSkipVisibility();
           if (count <= 1) {
             setStatus('♪ ready · 1 track (loops) — use /sets/ URL for playlist');
           } else {
@@ -4386,6 +4492,11 @@
     const url = urlInput.value.trim();
     if (!url) return;
     musicReady = false;
+    // Reset the SC playlist flag — the new URL hasn't fired READY yet, so we
+    // don't know its track count. Hide the SC skip buttons until READY tells us.
+    // (YouTube is URL-driven and doesn't need a reset here.)
+    scPlaylistAvailable = false;
+    updateSkipVisibility();
     // Tear down both players (handleSourceChange may already have done this, but loadMusic
     // is also called on URL paste within the same source — keep it idempotent)
     scWidget = null;
@@ -4538,6 +4649,10 @@
     // on every keystroke.
     refreshSourceTag();
     renderUrlPresets(); // re-highlight the active row as user types
+    // YouTube playlist (list=…) is detectable from the URL alone — show
+    // the skip buttons as soon as the user finishes typing a list param.
+    // SC detection waits for READY and happens in bindScEvents.
+    updateSkipVisibility();
     clearTimeout(urlDebounceTimer);
     urlDebounceTimer = setTimeout(() => {
       const trimmed = urlInput.value.trim();
