@@ -4107,16 +4107,37 @@
     skipNextBtn.hidden = !show;
   }
 
+  // SoundCloud: avoid widget.next() / widget.prev() — those are treated as
+  // user-initiated skip gestures and the Widget inserts an audio ad slot.
+  // Jumping by index via widget.skip(idx) is a seek and does not trigger ads
+  // (same path shuffleToRandomTrack uses). Wrap +/-1 around the queue so the
+  // buttons never dead-end.
+  function scSkipBy(delta) {
+    if (!scWidget) return;
+    scWidget.getSounds((sounds) => {
+      if (!Array.isArray(sounds) || sounds.length === 0) return;
+      scWidget.getCurrentSound((current) => {
+        const currentId = current ? current.id : null;
+        const idx = currentId
+          ? sounds.findIndex(s => s && s.id === currentId)
+          : 0;
+        const len = sounds.length;
+        const nextIdx = ((idx + delta) % len + len) % len;
+        scWidget.skip(nextIdx);
+      });
+    });
+  }
+
   skipPrevBtn.addEventListener('click', () => {
     try {
-      if (currentSource === 'soundcloud' && scWidget && scWidget.prev) scWidget.prev();
+      if (currentSource === 'soundcloud') scSkipBy(-1);
       else if (currentSource === 'youtube' && ytPlayer && ytPlayer.previousVideo) ytPlayer.previousVideo();
     } catch (_) {}
   });
 
   skipNextBtn.addEventListener('click', () => {
     try {
-      if (currentSource === 'soundcloud' && scWidget && scWidget.next) scWidget.next();
+      if (currentSource === 'soundcloud') scSkipBy(1);
       else if (currentSource === 'youtube' && ytPlayer && ytPlayer.nextVideo) ytPlayer.nextVideo();
     } catch (_) {}
   });
