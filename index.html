@@ -1254,10 +1254,17 @@
   }
   /* (Fullscreen overrides for .source-tabs removed — toggle no longer exists.) */
 
-  /* Music row — mute button + status text laid out inline at the action bar's
-     base. Centred via the row's own flex so the row visually replaces the
-     previous solitary status line. */
+  /* Music row — status text on top, control cluster (prev / mute / next)
+     underneath. Stacked so the title never shifts when the skip buttons
+     appear or disappear with playlist detection. */
   .ab-music-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .ab-music-controls {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3045,37 +3052,39 @@
     </div>
 
     <div class="ab-music-row">
-      <!-- Previous track — hidden unless the active source is a playlist (SC /sets/ with >1 track, or a YT URL with ?list=…) -->
-      <button class="music-nav-btn" id="skipPrevBtn" type="button"
-              aria-label="Previous track" data-tooltip="Previous track" hidden>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M4 3 L4 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          <path d="M13 3 L6 8 L13 13 Z" fill="currentColor"/>
-        </svg>
-      </button>
-      <button class="music-mute-btn" id="muteBtn" type="button"
-              aria-label="Mute music" data-tooltip="Mute music"
-              aria-pressed="false">
-        <!-- Speaker icon — waves shown when unmuted, slash shown when muted -->
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <!-- speaker body -->
-          <path d="M3 6 L6 6 L9 3 L9 13 L6 10 L3 10 Z" fill="currentColor"/>
-          <!-- sound waves (hidden when .is-muted) -->
-          <path class="wave wave-1" d="M10.5 6.5 Q12 8, 10.5 9.5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <path class="wave wave-2" d="M12 5 Q14.5 8, 12 11" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <!-- mute slash (shown only when .is-muted) -->
-          <line class="mute-slash" x1="10" y1="4" x2="15" y2="12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-        </svg>
-      </button>
-      <!-- Next track — same visibility rules as Previous -->
-      <button class="music-nav-btn" id="skipNextBtn" type="button"
-              aria-label="Next track" data-tooltip="Next track" hidden>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3 3 L10 8 L3 13 Z" fill="currentColor"/>
-          <path d="M12 3 L12 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-      </button>
       <div class="ab-music-status" id="musicStatus">♪ ready · plays with timer</div>
+      <div class="ab-music-controls">
+        <!-- Previous track — hidden unless the active source is a playlist (SC /sets/ with >1 track, or a YT URL with ?list=…) -->
+        <button class="music-nav-btn" id="skipPrevBtn" type="button"
+                aria-label="Previous track" data-tooltip="Previous track" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 3 L4 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M13 3 L6 8 L13 13 Z" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="music-mute-btn" id="muteBtn" type="button"
+                aria-label="Mute music" data-tooltip="Mute music"
+                aria-pressed="false">
+          <!-- Speaker icon — waves shown when unmuted, slash shown when muted -->
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <!-- speaker body -->
+            <path d="M3 6 L6 6 L9 3 L9 13 L6 10 L3 10 Z" fill="currentColor"/>
+            <!-- sound waves (hidden when .is-muted) -->
+            <path class="wave wave-1" d="M10.5 6.5 Q12 8, 10.5 9.5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+            <path class="wave wave-2" d="M12 5 Q14.5 8, 12 11" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+            <!-- mute slash (shown only when .is-muted) -->
+            <line class="mute-slash" x1="10" y1="4" x2="15" y2="12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <!-- Next track — same visibility rules as Previous -->
+        <button class="music-nav-btn" id="skipNextBtn" type="button"
+                aria-label="Next track" data-tooltip="Next track" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 3 L10 8 L3 13 Z" fill="currentColor"/>
+            <path d="M12 3 L12 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 </div>
